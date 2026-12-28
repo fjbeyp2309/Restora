@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RESTORA — Votre restaurant, sous contrôle.</title>
+  <meta name="description" content="RESTORA : plateforme SaaS tout-en-un de gestion de restaurants — présentation et tableau de bord interactif." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #F7F5EF;
+      --surface: #FFFFFF;
+      --surface-alt: #EFECE3;
+      --sidebar: #123B32;
+      --sidebar-text: #F7F5EF;
+      --text: #202A28;
+      --muted: rgba(32, 42, 40, 0.65);
+      --border: rgba(32, 42, 40, 0.12);
+      --forest: #123B32;
+      --emerald: #20A486;
+      --emerald-hover: #198B71;
+      --turquoise: #72CDB8;
+      --gold: #D6B779;
+      --gold-text: #8C6D2F;
+      --coral: #E58B73;
+      --coral-text: #B24328;
+      --radius: 14px;
+    }
+
+    html.dark {
+      --bg: #0D1614;
+      --surface: #14231F;
+      --surface-alt: #1A2E29;
+      --sidebar: #0B1B17;
+      --text: #EDF2EF;
+      --muted: rgba(237, 242, 239, 0.68);
+      --border: rgba(255, 255, 255, 0.12);
+      --forest: #72CDB8;
+      --gold-text: #D6B779;
+      --coral-text: #F4A592;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fraunces', Georgia, serif;
+      letter-spacing: -0.02em;
+      line-height: 1.12;
+    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .hidden { display: none !important; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 18px; border-radius: 10px; font: inherit; font-size: 0.88rem;
+      font-weight: 600; text-decoration: none; border: 1px solid transparent;
+      cursor: pointer; transition: background 0.18s, border-color 0.18s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--emerald); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--emerald-hover); }
+    .btn-dark { background: #123B32; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #184f43; }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-coral { background: rgba(229, 139, 115, 0.18); color: var(--coral-text); border-color: rgba(229, 139, 115, 0.35); }
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 8px; }
+
+    input, select, textarea {
+      width: 100%; padding: 9px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font: inherit; font-size: 0.86rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--emerald); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+    }
+    .b-emerald { background: rgba(32, 164, 134, 0.15); color: #123B32; }
+    html.dark .b-emerald { color: var(--turquoise); }
+    .b-gold { background: rgba(214, 183, 121, 0.25); color: var(--gold-text); }
+    .b-coral { background: rgba(229, 139, 115, 0.2); color: var(--coral-text); }
+    .b-neutral { background: var(--surface-alt); color: var(--muted); }
+
+    /* ---------------- MARKETING SITE ---------------- */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+    }
+    .site-header-inner {
+      height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { font-family: 'Fraunces', serif; font-size: 1.35rem; font-weight: 700; color: var(--forest); text-decoration: none; cursor: pointer; }
+    .site-nav { display: flex; gap: 26px; }
+    .site-nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; }
+    .site-nav a:hover { color: var(--forest); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .hero { padding: 58px 0 68px; }
+    .hero-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 44px; align-items: center; }
+    .eyebrow { font-size: 0.85rem; font-weight: 600; color: var(--emerald); margin-bottom: 12px; }
+    .hero h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); color: var(--forest); }
+    .hero p.lead { margin-top: 20px; font-size: 1.05rem; color: var(--muted); max-width: 540px; }
+    .hero-cta { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-meta { margin-top: 24px; font-size: 0.82rem; color: var(--muted); }
+
+    .hero-panel {
+      background: #123B32; color: #F7F5EF; border-radius: 20px; padding: 28px;
+      border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 20px 50px rgba(18,59,50,0.18);
+    }
+    .panel-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.12); font-size: 0.85rem;
+    }
+    .kpi-grid-dark { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+    .kpi-dark {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; padding: 14px;
+    }
+    .kpi-dark small { color: rgba(247,245,239,0.7); font-size: 0.74rem; display: block; }
+    .kpi-dark strong { font-size: 1.4rem; display: block; margin-top: 4px; color: #fff; }
+    .kpi-dark span { font-size: 0.72rem; color: var(--turquoise); }
+
+    .pillars {
+      margin-top: 52px; padding-top: 28px; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px;
+    }
+    .pillars h3 { font-family: 'Manrope', sans-serif; font-size: 0.95rem; font-weight: 700; margin-top: 5px; }
+    .pillars p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    .section { padding: 66px 0; border-top: 1px solid var(--border); }
+    .section-head { max-width: 660px; margin-bottom: 36px; }
+    .section-head h2 { font-size: clamp(1.75rem, 3vw, 2.4rem); color: var(--forest); }
+    .section-head p { margin-top: 10px; color: var(--muted); }
+
+    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+    }
+    .card.span-2 { grid-column: span 2; }
+    .card.forest { background: #123B32; color: #F7F5EF; border-color: transparent; }
+    .card.forest p { color: rgba(247,245,239,0.78); }
+    .card-kicker { font-size: 0.75rem; font-weight: 700; color: var(--emerald); margin-bottom: 8px; }
+    .card.forest .card-kicker { color: var(--gold); }
+    .card h3 { font-size: 1.35rem; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: var(--muted); }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .plan {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; display: flex; flex-direction: column;
+    }
+    .plan.featured { border: 2px solid var(--emerald); box-shadow: 0 12px 30px rgba(32,164,134,0.12); }
+    .plan-price { margin: 16px 0 20px; font-size: 2.5rem; font-weight: 700; color: var(--forest); }
+    .plan-price span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .plan ul { list-style: none; display: flex; flex-direction: column; gap: 9px; flex: 1; margin-bottom: 24px; font-size: 0.88rem; }
+    .plan li::before { content: "✓"; color: var(--emerald); font-weight: 700; margin-right: 9px; }
+
+    .faq-list { max-width: 780px; display: flex; flex-direction: column; gap: 10px; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .faq-btn {
+      width: 100%; padding: 16px 20px; background: transparent; border: none; color: var(--text);
+      font: inherit; font-weight: 600; text-align: left; display: flex; justify-content: space-between; cursor: pointer;
+    }
+    .faq-ans { display: none; padding: 0 20px 16px; font-size: 0.88rem; color: var(--muted); }
+    .faq-item.open .faq-ans { display: block; }
+
+    .contact-grid {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px;
+    }
+
+    footer { border-top: 1px solid var(--border); padding: 30px 0; font-size: 0.84rem; color: var(--muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+
+    /* ---------------- DASHBOARD APP ---------------- */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px; background: var(--sidebar); color: var(--sidebar-text);
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; shrink: 0;
+    }
+    .sidebar-head {
+      padding: 0 20px; height: 64px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-head strong { font-family: 'Fraunces', serif; font-size: 1.25rem; color: #fff; }
+    .sidebar-rest {
+      padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.8rem;
+    }
+    .sidebar-rest span { color: var(--turquoise); font-size: 0.72rem; display: block; }
+    .sidebar-nav { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+    .nav-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 9px; border: none; background: transparent;
+      color: rgba(247,245,239,0.78); font: inherit; font-size: 0.87rem; text-align: left;
+      cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: var(--emerald); color: #fff; font-weight: 600; }
+    .nav-count {
+      background: var(--coral); color: #fff; font-size: 0.68rem; font-weight: 700;
+      padding: 1px 6px; border-radius: 999px;
+    }
+    .sidebar-foot {
+      padding: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;
+    }
+    .sidebar-foot .btn { width: 100%; color: #fff; border-color: rgba(255,255,255,0.2); font-size: 0.8rem; }
+
+    .app-main { flex: 1; min-width: 0; padding: 28px 32px; max-width: 1320px; margin: 0 auto; width: 100%; }
+    .mobile-bar {
+      display: none; background: var(--sidebar); color: #fff; padding: 12px 16px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30;
+    }
+    .page-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;
+      padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--border);
+    }
+    .page-head h1 { font-size: 1.85rem; color: var(--forest); }
+    .page-head p { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+    .stat-tile {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 18px;
+    }
+    .stat-tile small { font-size: 0.76rem; color: var(--muted); font-weight: 600; display: block; }
+    .stat-tile strong { font-size: 1.6rem; font-family: 'JetBrains Mono', monospace; display: block; margin-top: 6px; }
+    .stat-tile span { font-size: 0.74rem; color: var(--muted); display: block; margin-top: 4px; }
+    .stat-tile.emerald strong { color: var(--emerald); }
+    .stat-tile.coral strong { color: var(--coral-text); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 18px; }
+    .grid-eq { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    .notice {
+      padding: 11px 15px; border-radius: 10px; font-size: 0.84rem; font-weight: 500; margin-bottom: 16px;
+    }
+    .notice.ok { background: rgba(32,164,134,0.14); border: 1px solid rgba(32,164,134,0.35); color: var(--forest); }
+    .notice.err { background: rgba(229,139,115,0.18); border: 1px solid rgba(229,139,115,0.45); color: var(--coral-text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th { text-align: left; font-size: 0.75rem; color: var(--muted); font-weight: 600; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    td { padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .table-wrap { overflow-x: auto; }
+
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 180px; padding-top: 14px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-fill { width: 100%; max-width: 44px; background: var(--emerald); border-radius: 6px 6px 0 0; transition: height 0.3s; }
+    .bar-fill.muted { background: var(--turquoise); opacity: 0.72; }
+    .bar-val { font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: var(--muted); }
+    .bar-lbl { font-size: 0.72rem; color: var(--muted); }
+
+    .table-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg-bubble { padding: 12px 14px; border-radius: 11px; font-size: 0.84rem; line-height: 1.5; }
+    .msg-in { background: var(--surface-alt); }
+    .msg-out { background: rgba(32,164,134,0.12); border: 1px solid rgba(32,164,134,0.28); }
+    .order-item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 0.84rem; }
+
+    @media (max-width: 980px) {
+      .hero-grid, .bento, .pricing-grid, .contact-grid, .grid-2, .grid-eq { grid-template-columns: 1fr; }
+      .card.span-2 { grid-column: span 1; }
+      .stat-grid, .pillars, .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .site-nav { display: none; }
+      .app-shell { flex-direction: column; }
+      .mobile-bar { display: flex; }
+      .sidebar { display: none; position: fixed; left: 0; top: 0; z-index: 60; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+      .sidebar.open { display: flex; }
+      .app-main { padding: 20px 16px; }
+    }
+    @media (max-width: 560px) {
+      .stat-grid, .pillars, .grid-3, .grid-4, .kpi-grid-dark { grid-template-columns: 1fr; }
+      .contact-grid { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== PAGE DE PRÉSENTATION ===================== -->
+  <div id="siteView">
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a class="brand" onclick="showView('site')">RESTORA</a>
+        <nav class="site-nav" aria-label="Navigation principale">
+          <a href="#fonctionnalites">Fonctionnalités</a>
+          <a href="#tarifs">Tarifs</a>
+          <a href="#faq">FAQ</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div class="header-actions">
+          <button class="btn btn-outline btn-sm" onclick="toggleTheme()" id="themeBtnSite">Mode sombre</button>
+          <button class="btn btn-primary btn-sm" onclick="showView('app')">Ouvrir la démo</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div>
+              <p class="eyebrow">Restaurants · Snacks · Fast-foods · Cafés</p>
+              <h1>Votre restaurant, sous contrôle.</h1>
+              <p class="lead">
+                Pilotez vos commandes, menus, stocks liés aux recettes, réservations, tables,
+                messagerie automatique et finances depuis une seule interface claire et rapide.
+              </p>
+              <div class="hero-cta">
+                <button class="btn btn-primary" onclick="showView('app')">Essayer le tableau de bord interactif</button>
+                <a class="btn btn-outline" href="#tarifs">Voir les tarifs</a>
+              </div>
+              <p class="hero-meta">Français · English · Nederlands &nbsp;/&nbsp; Devise principale : Euro (€)</p>
+            </div>
+
+            <div class="hero-panel">
+              <div class="panel-top">
+                <span><strong>Le Bistro Vert</strong> · Service du soir</span>
+                <span style="color:var(--gold);font-weight:600;">Démo interactive</span>
+              </div>
+              <div class="kpi-grid-dark">
+                <div class="kpi-dark">
+                  <small>Chiffre d’affaires</small>
+                  <strong class="font-mono" id="heroRevenue">0,00 €</strong>
+                  <span>Données synchronisées</span>
+                </div>
+                <div class="kpi-dark">
+                  <small>Commandes actives</small>
+                  <strong class="font-mono" id="heroOrders">0</strong>
+                  <span>Temps réel</span>
+                </div>
+                <div class="kpi-dark">
+                  <small>Alertes stock</small>
+                  <strong class="font-mono" id="heroAlerts">0</strong>
+                  <span style="color:var(--coral);">Seuil surveillé</span>
+                </div>
+                <div class="kpi-dark">
+                  <small>Réponses auto</small>
+                  <strong class="font-mono">100 %</strong>
+                  <span>IA &amp; modèles actifs</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pillars">
+            <div>
+              <div class="font-mono" style="color:var(--emerald);font-weight:600;">01</div>
+              <h3>Commandes &amp; cuisine</h3>
+              <p>Suivi en temps réel sur place, à emporter et en livraison.</p>
+            </div>
+            <div>
+              <div class="font-mono" style="color:var(--emerald);font-weight:600;">02</div>
+              <h3>Stocks intelligents</h3>
+              <p>Limitation automatique selon les ingrédients disponibles.</p>
+            </div>
+            <div>
+              <div class="font-mono" style="color:var(--emerald);font-weight:600;">03</div>
+              <h3>Messagerie automatique</h3>
+              <p>Réponses instantanées aux clients, commandes et réservations.</p>
+            </div>
+            <div>
+              <div class="font-mono" style="color:var(--emerald);font-weight:600;">04</div>
+              <h3>RESTORA AI</h3>
+              <p>Analyses opérationnelles fondées sur vos vraies ventes.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="fonctionnalites" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Un outil unique du service en salle jusqu’aux finances</h2>
+            <p>Chaque module partage les mêmes données pour éviter les ressaisies, les ruptures imprévues et les écarts d’inventaire.</p>
+          </div>
+          <div class="bento">
+            <div class="card span-2">
+              <div class="card-kicker">Menus, recettes &amp; stocks intelligents</div>
+              <h3>Votre carte reliée directement à vos stocks</h3>
+              <p>Définissez vos plats et leurs ingrédients : RESTORA calcule la quantité maximale commandable, bloque tout dépassement de stock et déduit automatiquement les quantités une seule fois à la clôture (avec restauration en cas d’annulation).</p>
+            </div>
+            <div class="card forest">
+              <div class="card-kicker">Assistant intelligent</div>
+              <h3>RESTORA AI</h3>
+              <p>Analysez vos meilleures ventes, vos marges, vos ruptures à venir et automatisez vos réponses clients avec précision.</p>
+            </div>
+            <div class="card">
+              <div class="card-kicker">Relation client</div>
+              <h3>Messagerie automatique</h3>
+              <p>Classification automatique (réservation, commande, horaires, allergènes, réclamation) et réponse immédiate.</p>
+            </div>
+            <div class="card">
+              <div class="card-kicker">Salle</div>
+              <h3>Tables &amp; réservations</h3>
+              <p>Suivez l’état de vos tables (disponible, occupée, réservée, à nettoyer) et confirmez chaque réservation.</p>
+            </div>
+            <div class="card">
+              <div class="card-kicker">Pilotage</div>
+              <h3>Finances &amp; abonnements</h3>
+              <p>Recettes, dépenses, résultat net estimé et gestion simple de votre formule mensuelle.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tarifs" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Des formules transparentes</h2>
+            <p>Abonnements mensuels en euros avec paiement sécurisé par carte et évolution à tout moment.</p>
+          </div>
+          <div class="pricing-grid">
+            <div class="plan">
+              <div class="font-mono" style="color:var(--gold-text);font-size:0.85rem;font-weight:700;">STARTER</div>
+              <p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Cafés, snacks et ouvertures</p>
+              <div class="plan-price">19 € <span>/ mois</span></div>
+              <ul>
+                <li>Tableau de bord en temps réel</li>
+                <li>Commandes sur place &amp; emporter</li>
+                <li>Menus, allergènes &amp; formules</li>
+                <li>Stocks intelligents liés aux recettes</li>
+              </ul>
+              <button class="btn btn-outline" onclick="openAppWithPlan('starter')">Tester Starter</button>
+            </div>
+            <div class="plan featured">
+              <div class="font-mono" style="color:var(--gold-text);font-size:0.85rem;font-weight:700;">PREMIUM</div>
+              <p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Restaurants indépendants</p>
+              <div class="plan-price">39 € <span>/ mois</span></div>
+              <ul>
+                <li>Toutes les fonctions Starter</li>
+                <li>Réservations &amp; plan de tables</li>
+                <li>Menu QR public &amp; messagerie auto</li>
+                <li>Personnel &amp; plannings</li>
+              </ul>
+              <button class="btn btn-primary" onclick="openAppWithPlan('premium')">Tester Premium</button>
+            </div>
+            <div class="plan">
+              <div class="font-mono" style="color:var(--gold-text);font-size:0.85rem;font-weight:700;">BUSINESS</div>
+              <p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Groupes &amp; multi-établissements</p>
+              <div class="plan-price">79 € <span>/ mois</span></div>
+              <ul>
+                <li>Toutes les fonctions Premium</li>
+                <li>Assistant RESTORA AI</li>
+                <li>Multi-établissements isolés</li>
+                <li>Support prioritaire</li>
+              </ul>
+              <button class="btn btn-outline" onclick="openAppWithPlan('business')">Tester Business</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="section">
+        <div class="container">
+          <div class="section-head"><h2>Questions fréquentes</h2></div>
+          <div class="faq-list">
+            <div class="faq-item open">
+              <button class="faq-btn" onclick="this.parentElement.classList.toggle('open')">
+                <span>Comment tester la gestion des stocks dans cette démo ?</span><span>+</span>
+              </button>
+              <div class="faq-ans">Ouvrez la démo → onglet <strong>Commandes</strong> : essayez de commander plus d’unités que le stock affiché pour voir le blocage automatique. Passez ensuite une commande à <em>Terminée</em> pour observer la déduction unique, puis à <em>Annulée</em> pour constater la restauration automatique.</div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-btn" onclick="this.parentElement.classList.toggle('open')">
+                <span>Les réponses clients automatiques fonctionnent-elles ici ?</span><span>+</span>
+              </button>
+              <div class="faq-ans">Oui : dans l’onglet <strong>Messagerie Auto</strong>, envoyez un message client simulé (réservation, allergènes, horaires ou réclamation) pour déclencher instantanément la réponse automatique adaptée.</div>
+            </div>
+            <div class="faq-item">
+              <button class="faq-btn" onclick="this.parentElement.classList.toggle('open')">
+                <span>Ce fichier fonctionne-t-il sans serveur ?</span><span>+</span>
+              </button>
+              <div class="faq-ans">Oui, toutes les interactions s’exécutent localement dans votre navigateur avec des données simulées en mémoire.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="section">
+        <div class="container">
+          <div class="contact-grid">
+            <div>
+              <h2>Prêt à piloter votre établissement ?</h2>
+              <p style="color:var(--muted);margin-top:12px;">Envoyez une demande de démonstration personnalisée ou lancez directement le tableau de bord interactif.</p>
+              <div style="margin-top:20px;">
+                <button class="btn btn-primary" onclick="showView('app')">Accéder au tableau de bord</button>
+              </div>
+            </div>
+            <form onsubmit="submitSiteContact(event)" style="display:flex;flex-direction:column;gap:10px;">
+              <input required id="siteName" placeholder="Votre nom" />
+              <input required type="email" id="siteEmail" placeholder="Votre email" />
+              <textarea required rows="3" id="siteMsg" placeholder="Votre besoin..."></textarea>
+              <button class="btn btn-dark" type="submit">Envoyer la demande</button>
+              <div id="siteContactFeedback" class="notice ok hidden" style="margin:0;"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container footer-inner">
+        <div><strong class="font-display">RESTORA</strong> — Votre restaurant, sous contrôle.</div>
+        <div>© 2026 RESTORA · Démo autonome</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================== TABLEAU DE BORD INTERACTIF ===================== -->
+  <div id="appView" class="hidden">
+    <div class="mobile-bar">
+      <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.25);" onclick="document.getElementById('sidebar').classList.toggle('open')">Menu</button>
+      <strong class="font-display">RESTORA</strong>
+      <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.25);" onclick="toggleTheme()">Thème</button>
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <strong>RESTORA</strong>
+          <button class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.2);padding:4px 8px;" onclick="showView('site')" title="Retour au site">Site</button>
+        </div>
+        <div class="sidebar-rest">
+          <strong>Le Bistro Vert</strong>
+          <span id="sidebarPlan">Formule PREMIUM · Démo</span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav">
+          <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Tableau de bord</button>
+          <button class="nav-btn" data-tab="orders" onclick="switchTab('orders')"><span>Commandes</span><span class="nav-count" id="navOrdersCount">0</span></button>
+          <button class="nav-btn" data-tab="inventory" onclick="switchTab('inventory')"><span>Menu &amp; Stocks</span><span class="nav-count hidden" id="navStockCount">0</span></button>
+          <button class="nav-btn" data-tab="tables" onclick="switchTab('tables')">Tables &amp; Réservations</button>
+          <button class="nav-btn" data-tab="messages" onclick="switchTab('messages')"><span>Messagerie Auto</span></button>
+          <button class="nav-btn" data-tab="finances" onclick="switchTab('finances')">Finances &amp; Formule</button>
+        </nav>
+        <div class="sidebar-foot">
+          <button class="btn btn-outline" onclick="toggleTheme()" id="themeBtnApp">Mode sombre</button>
+          <button class="btn btn-outline" onclick="showView('site')">← Retour à la page d’accueil</button>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div id="appNotice" class="hidden"></div>
+        <div id="tabContent"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // ---------- UTILITAIRES ----------
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const eur = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
+    const nowTime = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    // ---------- ÉTAT SIMULÉ ----------
+    const state = {
+      view: 'site',
+      tab: 'dashboard',
+      plan: 'premium',
+      autoReplyEnabled: true,
+      nextOrderNum: 105,
+      ingredients: [
+        { id: 'burrata', name: 'Burrata crémeuse', unit: 'pièce', qty: 6, threshold: 4 },
+        { id: 'bun', name: 'Pain brioché burger', unit: 'pièce', qty: 8, threshold: 5 },
+        { id: 'steak', name: 'Steak haché frais', unit: 'pièce', qty: 4, threshold: 5 },
+        { id: 'fromage', name: 'Cheddar affiné', unit: 'portion', qty: 10, threshold: 4 },
+        { id: 'sauce', name: 'Sauce maison', unit: 'portion', qty: 12, threshold: 4 },
+        { id: 'entrecote', name: 'Entrecôte 300g', unit: 'pièce', qty: 7, threshold: 3 },
+        { id: 'tiramisu', name: 'Tiramisu maison', unit: 'part', qty: 5, threshold: 3 }
+      ],
+      menu: [
+        { id: 1, name: 'Burrata des Pouilles', cat: 'Entrées', price: 13.5, recipe: [{ ing: 'burrata', qty: 1 }] },
+        { id: 2, name: 'Burger Signature', cat: 'Plats', price: 17.9, recipe: [{ ing: 'bun', qty: 1 }, { ing: 'steak', qty: 1 }, { ing: 'fromage', qty: 1 }, { ing: 'sauce', qty: 1 }] },
+        { id: 3, name: 'Entrecôte Maître d’hôtel', cat: 'Plats', price: 24.5, recipe: [{ ing: 'entrecote', qty: 1 }] },
+        { id: 4, name: 'Tiramisu café', cat: 'Desserts', price: 8.5, recipe: [{ ing: 'tiramisu', qty: 1 }] }
+      ],
+      orders: [
+        { id: 101, num: 'CMD-101', customer: 'Camille Laurent', mode: 'Sur place', status: 'completed', total: 42.4, stockDeducted: true, stockRestored: false, time: '12:18', items: [{ menuId: 2, name: 'Burger Signature', qty: 1, price: 17.9 }, { menuId: 3, name: 'Entrecôte Maître d’hôtel', qty: 1, price: 24.5 }] },
+        { id: 102, num: 'CMD-102', customer: 'Thomas Vermeer', mode: 'À emporter', status: 'preparing', total: 27.0, stockDeducted: false, stockRestored: false, time: '12:41', items: [{ menuId: 1, name: 'Burrata des Pouilles', qty: 2, price: 13.5 }] },
+        { id: 103, num: 'CMD-103', customer: 'Nadia Benali', mode: 'Livraison', status: 'new', total: 26.4, stockDeducted: false, stockRestored: false, time: '12:52', items: [{ menuId: 2, name: 'Burger Signature', qty: 1, price: 17.9 }, { menuId: 4, name: 'Tiramisu café', qty: 1, price: 8.5 }] },
+        { id: 104, num: 'CMD-104', customer: 'Julien Moreau', mode: 'Sur place', status: 'ready', total: 33.0, stockDeducted: false, stockRestored: false, time: '12:58', items: [{ menuId: 3, name: 'Entrecôte Maître d’hôtel', qty: 1, price: 24.5 }, { menuId: 4, name: 'Tiramisu café', qty: 1, price: 8.5 }] }
+      ],
+      stockLogs: [
+        { time: '12:25', type: 'Déduction commande', note: 'CMD-101 terminée : 1 Burger Signature, 1 Entrecôte' }
+      ],
+      tables: [
+        { id: 1, label: 'T1', zone: 'Salle', cap: 2, status: 'available' },
+        { id: 2, label: 'T2', zone: 'Salle', cap: 4, status: 'occupied' },
+        { id: 3, label: 'T3', zone: 'Salle', cap: 4, status: 'reserved' },
+        { id: 4, label: 'T4', zone: 'Salle', cap: 6, status: 'cleaning' },
+        { id: 5, label: 'B1', zone: 'Terrasse', cap: 2, status: 'available' },
+        { id: 6, label: 'B2', zone: 'Terrasse', cap: 4, status: 'occupied' }
+      ],
+      reservations: [
+        { id: 1, name: 'Famille Martin', party: 4, date: 'Ce soir · 20:00', phone: '06 12 34 56 78', status: 'Confirmée' },
+        { id: 2, name: 'Sophie Lefèvre', party: 2, date: 'Ce soir · 20:30', phone: '06 98 76 54 32', status: 'Confirmée' }
+      ],
+      messages: [
+        { id: 1, customer: 'Claire Dupont', category: 'Réservation', text: 'Bonjour, est-il possible de réserver une table pour 4 personnes ce soir à 20h ?', reply: 'Bonjour Claire, merci pour votre demande de réservation chez Le Bistro Vert. Notre équipe confirme la disponibilité pour 4 personnes au plus vite !', time: '11:42', source: 'Auto' },
+        { id: 2, customer: 'Lucas Bernard', category: 'Allergènes', text: 'Avez-vous des plats sans gluten sur la carte ?', reply: 'Bonjour Lucas, merci pour votre question. Notre Burrata et notre Entrecôte ne contiennent pas de gluten en ingrédient principal — merci de signaler toute allergie sévère lors de la commande.', time: '12:08', source: 'Auto' }
+      ],
+      expenses: [
+        { label: 'Fournisseur viandes & fromages', amount: 420 },
+        { label: 'Énergie & charges', amount: 185 }
+      ],
+      dailyRevenue: [
+        { day: 'Lun', rev: 1120 }, { day: 'Mar', rev: 1380 }, { day: 'Mer', rev: 1290 },
+        { day: 'Jeu', rev: 1640 }, { day: 'Ven', rev: 2180 }, { day: 'Sam', rev: 2490 }
+      ],
+      cart: []
+    };
+
+    // ---------- LOGIQUE STOCK & COMMANDES ----------
+    function getMaxOrderable(menuItem) {
+      let min = Infinity;
+      let limiting = null;
+      for (const req of menuItem.recipe) {
+        const ing = state.ingredients.find((i) => i.id === req.ing);
+        if (!ing) return { max: 0, limiting: 'Ingrédient manquant' };
+        const possible = Math.floor(ing.qty / req.qty);
+        if (possible < min) {
+          min = possible;
+          limiting = ing.name;
+        }
+      }
+      return { max: min === Infinity ? 99 : Math.max(0, min), limiting };
+    }
+
+    function flash(text, type = 'ok') {
+      const box = document.getElementById('appNotice');
+      box.className = `notice ${type}`;
+      box.textContent = text;
+      clearTimeout(window._flashTimer);
+      window._flashTimer = setTimeout(() => box.classList.add('hidden'), 4500);
+    }
+
+    function detectCategory(text) {
+      const t = text.toLowerCase();
+      if (/plainte|retard|froid|déçu|problème|erreur|rembours/.test(t)) return 'Réclamation';
+      if (/allerg|gluten|lactose|noix|vegan|végétarien/.test(t)) return 'Allergènes';
+      if (/réserv|table|personne|couvert/.test(t)) return 'Réservation';
+      if (/horaire|ouvert|ferm|adresse|téléphone/.test(t)) return 'Horaires / Accès';
+      if (/command|livrais|emporter/.test(t)) return 'Commande';
+      return 'Général';
+    }
+
+    function buildAutoReply(name, cat) {
+      const map = {
+        'Réservation': `Bonjour ${name}, merci pour votre demande de réservation chez Le Bistro Vert. Nous vérifions les tables disponibles et vous confirmons très vite.`,
+        'Allergènes': `Bonjour ${name}, merci pour votre question sur les allergènes. Signalez toujours toute allergie sévère à notre équipe lors de votre commande.`,
+        'Horaires / Accès': `Bonjour ${name}, Le Bistro Vert est ouvert du mardi au dimanche (12h–14h30 / 19h–22h30) au 14 Rue de la Paix · 01 42 55 18 90.`,
+        'Commande': `Bonjour ${name}, votre message concernant une commande est bien pris en compte. Notre équipe s’en occupe immédiatement.`,
+        'Réclamation': `Bonjour ${name}, nous sommes désolés pour ce désagrément. Votre message est transmis en priorité au responsable.`,
+        'Général': `Bonjour ${name}, merci d’avoir contacté Le Bistro Vert ! Notre équipe vous répondra très rapidement.`
+      };
+      return map[cat] || map['Général'];
+    }
+
+    // ---------- NAVIGATION & THEME ----------
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      const label = isDark ? 'Mode clair' : 'Mode sombre';
+      document.getElementById('themeBtnSite').textContent = label;
+      document.getElementById('themeBtnApp').textContent = label;
+    }
+
+    function showView(view) {
+      state.view = view;
+      document.getElementById('siteView').classList.toggle('hidden', view !== 'site');
+      document.getElementById('appView').classList.toggle('hidden', view !== 'app');
+      document.getElementById('sidebar').classList.remove('open');
+      render();
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    function openAppWithPlan(plan) {
+      state.plan = plan;
+      showView('app');
+      flash(`Formule ${plan.toUpperCase()} activée dans la démonstration.`);
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.getElementById('sidebar').classList.remove('open');
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      render();
+    }
+
+    function submitSiteContact(e) {
+      e.preventDefault();
+      const name = document.getElementById('siteName').value.trim();
+      const fb = document.getElementById('siteContactFeedback');
+      fb.textContent = `Bonjour ${name}, merci ! Votre message a été enregistré (réponse automatique simulée).`;
+      fb.classList.remove('hidden');
+      e.target.reset();
+    }
+
+    // ---------- ACTIONS ----------
+    function addToCart(menuId) {
+      const item = state.menu.find((m) => m.id === menuId);
+      const { max, limiting } = getMaxOrderable(item);
+      const existing = state.cart.find((c) => c.menuId === menuId);
+      const nextQty = (existing ? existing.qty : 0) + 1;
+      if (nextQty > max) {
+        flash(`Stock insuffisant. Il reste seulement ${max} unité(s) disponible(s) pour « ${item.name} » (${limiting}).`, 'err');
+        return;
+      }
+      if (existing) existing.qty = nextQty;
+      else state.cart.push({ menuId, name: item.name, price: item.price, qty: 1 });
+      render();
+    }
+
+    function clearCart() { state.cart = []; render(); }
+
+    function createOrder(e) {
+      e.preventDefault();
+      if (state.cart.length === 0) { flash('Ajoutez au moins un produit au panier.', 'err'); return; }
+      const customer = document.getElementById('newOrderCust').value.trim() || 'Client comptoir';
+      const mode = document.getElementById('newOrderMode').value;
+      const total = state.cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const num = `CMD-${state.nextOrderNum++}`;
+      state.orders.unshift({
+        id: Date.now(), num, customer, mode, status: 'new', total,
+        stockDeducted: false, stockRestored: false, time: nowTime(),
+        items: state.cart.map((c) => ({ ...c }))
+      });
+      state.cart = [];
+      flash(`Commande ${num} créée pour ${customer} (${eur(total)}).`);
+      render();
+    }
+
+    function updateOrderStatus(orderId, nextStatus) {
+      const ord = state.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      if (ord.status === 'canceled') { flash('Une commande annulée ne peut plus être modifiée.', 'err'); return; }
+
+      if (nextStatus === 'completed' && !ord.stockDeducted) {
+        // Vérification & déduction unique
+        for (const line of ord.items) {
+          const item = state.menu.find((m) => m.id === line.menuId);
+          for (const req of item.recipe) {
+            const ing = state.ingredients.find((i) => i.id === req.ing);
+            if (!ing || ing.qty < req.qty * line.qty) {
+              flash(`Impossible de clôturer : stock insuffisant pour ${ing ? ing.name : req.ing}.`, 'err');
+              return;
+            }
+          }
+        }
+        for (const line of ord.items) {
+          const item = state.menu.find((m) => m.id === line.menuId);
+          for (const req of item.recipe) {
+            const ing = state.ingredients.find((i) => i.id === req.ing);
+            ing.qty -= req.qty * line.qty;
+          }
+        }
+        ord.stockDeducted = true;
+        state.stockLogs.unshift({ time: nowTime(), type: 'Déduction commande', note: `${ord.num} clôturée : ${ord.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}` });
+        flash(`${ord.num} terminée — stock déduit une seule fois.`);
+      } else if (nextStatus === 'canceled') {
+        if (ord.stockDeducted && !ord.stockRestored) {
+          for (const line of ord.items) {
+            const item = state.menu.find((m) => m.id === line.menuId);
+            for (const req of item.recipe) {
+              const ing = state.ingredients.find((i) => i.id === req.ing);
+              if (ing) ing.qty += req.qty * line.qty;
+            }
+          }
+          ord.stockRestored = true;
+          state.stockLogs.unshift({ time: nowTime(), type: 'Restauration annulation', note: `${ord.num} annulée : stock restitué.` });
+          flash(`${ord.num} annulée — stock restauré automatiquement.`);
+        } else {
+          flash(`${ord.num} annulée (aucune déduction préalable).`);
+        }
+      } else {
+        flash(`${ord.num} passée au statut « ${statusLabel(nextStatus)} ».`);
+      }
+      ord.status = nextStatus;
+      render();
+    }
+
+    function restockIngredient(ingId, amount) {
+      const ing = state.ingredients.find((i) => i.id === ingId);
+      if (!ing) return;
+      ing.qty += amount;
+      state.stockLogs.unshift({ time: nowTime(), type: 'Réapprovisionnement', note: `+${amount} ${ing.unit}(s) de ${ing.name}` });
+      flash(`Stock mis à jour : ${ing.name} (${ing.qty} ${ing.unit}s).`);
+      render();
+    }
+
+    function cycleTableStatus(tableId) {
+      const order = ['available', 'occupied', 'reserved', 'cleaning'];
+      const t = state.tables.find((x) => x.id === tableId);
+      if (!t) return;
+      t.status = order[(order.indexOf(t.status) + 1) % order.length];
+      render();
+    }
+
+    function addReservation(e) {
+      e.preventDefault();
+      const name = document.getElementById('resName').value.trim();
+      const party = Number(document.getElementById('resParty').value);
+      const date = document.getElementById('resDate').value.trim();
+      const phone = document.getElementById('resPhone').value.trim();
+      state.reservations.unshift({ id: Date.now(), name, party, date, phone, status: 'Confirmée' });
+      state.messages.unshift({
+        id: Date.now() + 1, customer: name, category: 'Réservation',
+        text: `Nouvelle réservation (${party} pers. · ${date})`,
+        reply: `Bonjour ${name}, votre réservation pour ${party} personne(s) (${date}) chez Le Bistro Vert est confirmée !`,
+        time: nowTime(), source: 'Auto'
+      });
+      flash(`Réservation enregistrée et confirmation automatique journalisée pour ${name}.`);
+      render();
+    }
+
+    function sendSimMessage(e) {
+      e.preventDefault();
+      const customer = document.getElementById('simCust').value.trim();
+      const text = document.getElementById('simText').value.trim();
+      const category = detectCategory(text);
+      const reply = state.autoReplyEnabled ? buildAutoReply(customer, category) : '';
+      state.messages.unshift({
+        id: Date.now(), customer, category, text, reply, time: nowTime(),
+        source: state.autoReplyEnabled ? 'Auto' : 'En attente'
+      });
+      flash(state.autoReplyEnabled ? `Réponse automatique envoyée à ${customer} (${category}).` : 'Message reçu (auto-réponse désactivée).');
+      render();
+    }
+
+    function toggleAutoReply() {
+      state.autoReplyEnabled = !state.autoReplyEnabled;
+      flash(state.autoReplyEnabled ? 'Réponses automatiques activées.' : 'Réponses automatiques en pause.');
+      render();
+    }
+
+    function setPlan(plan) {
+      state.plan = plan;
+      flash(`Formule changée vers ${plan.toUpperCase()} (simulation).`);
+      render();
+    }
+
+    function statusLabel(s) {
+      return { new: 'Nouvelle', preparing: 'En préparation', ready: 'Prête', completed: 'Terminée', canceled: 'Annulée' }[s] || s;
+    }
+    function statusBadge(s) {
+      return s === 'completed' ? 'b-emerald' : s === 'canceled' ? 'b-coral' : s === 'ready' ? 'b-gold' : 'b-neutral';
+    }
+    function tableLabel(s) {
+      return { available: 'Disponible', occupied: 'Occupée', reserved: 'Réservée', cleaning: 'À nettoyer' }[s] || s;
+    }
+    function tableBadge(s) {
+      return s === 'available' ? 'b-emerald' : s === 'occupied' ? 'b-coral' : s === 'reserved' ? 'b-gold' : 'b-neutral';
+    }
+
+    // ---------- RENDU GLOBAL ----------
+    function render() {
+      const activeOrders = state.orders.filter((o) => ['new', 'preparing', 'ready'].includes(o.status));
+      const validOrders = state.orders.filter((o) => o.status !== 'canceled');
+      const revenueToday = validOrders.reduce((s, o) => s + o.total, 0);
+      const lowStock = state.ingredients.filter((i) => i.qty <= i.threshold);
+
+      document.getElementById('heroRevenue').textContent = eur(revenueToday);
+      document.getElementById('heroOrders').textContent = String(activeOrders.length);
+      document.getElementById('heroAlerts').textContent = String(lowStock.length);
+      document.getElementById('navOrdersCount').textContent = String(activeOrders.length);
+      const sc = document.getElementById('navStockCount');
+      sc.textContent = String(lowStock.length);
+      sc.classList.toggle('hidden', lowStock.length === 0);
+      document.getElementById('sidebarPlan').textContent = `Formule ${state.plan.toUpperCase()} · Démo`;
+
+      if (state.view !== 'app') return;
+      const el = document.getElementById('tabContent');
+
+      if (state.tab === 'dashboard') {
+        const series = [...state.dailyRevenue, { day: 'Auj.', rev: Math.round(revenueToday) }];
+        const maxRev = Math.max(...series.map((d) => d.rev), 100);
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Tableau de bord</h1><p>Vue consolidée en temps réel — Le Bistro Vert</p></div>
+            <button class="btn btn-primary btn-sm" onclick="switchTab('orders')">+ Nouvelle commande</button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-tile emerald"><small>Chiffre d’affaires (jour)</small><strong>${eur(revenueToday)}</strong><span>${validOrders.length} commande(s) valide(s)</span></div>
+            <div class="stat-tile"><small>Commandes en cours</small><strong>${activeOrders.length}</strong><span>Cuisine &amp; service</span></div>
+            <div class="stat-tile ${lowStock.length ? 'coral' : ''}"><small>Alertes stock bas</small><strong>${lowStock.length}</strong><span>Seuil de sécurité atteint</span></div>
+            <div class="stat-tile"><small>Messages auto-traités</small><strong>${state.messages.length}</strong><span>Auto-réponse : ${state.autoReplyEnabled ? 'Active' : 'Pause'}</span></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <h3 style="font-size:1.1rem;">Chiffre d’affaires de la semaine (€)</h3>
+                <span class="badge b-emerald">7 derniers jours</span>
+              </div>
+              <div class="bar-chart">
+                ${series.map((d, idx) => `
+                  <div class="bar-col">
+                    <span class="bar-val">${d.rev}€</span>
+                    <div class="bar-fill ${idx === series.length - 1 ? '' : 'muted'}" style="height:${Math.max(12, Math.round((d.rev / maxRev) * 125))}px;"></div>
+                    <span class="bar-lbl">${d.day}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="card">
+              <h3 style="font-size:1.1rem;margin-bottom:12px;">Alertes stock prioritaires</h3>
+              ${lowStock.length ? lowStock.map((i) => `
+                <div class="order-item-row">
+                  <div><strong>${esc(i.name)}</strong><div style="font-size:0.75rem;color:var(--muted);">Seuil : ${i.threshold} ${esc(i.unit)}s</div></div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="badge b-coral">${i.qty} ${esc(i.unit)}</span>
+                    <button class="btn btn-sm btn-outline" onclick="restockIngredient('${i.id}', 5)">+5</button>
+                  </div>
+                </div>
+              `).join('') : '<p style="font-size:0.86rem;color:var(--muted);">Tous les stocks sont au-dessus du seuil d’alerte.</p>'}
+            </div>
+          </div>
+          <div class="card" style="margin-top:18px;">
+            <h3 style="font-size:1.1rem;margin-bottom:10px;">Dernières commandes</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>N°</th><th>Client</th><th>Mode</th><th>Total</th><th>Statut</th><th>Heure</th></tr></thead>
+                <tbody>
+                  ${state.orders.slice(0, 5).map((o) => `
+                    <tr>
+                      <td class="font-mono"><strong>${esc(o.num)}</strong></td>
+                      <td>${esc(o.customer)}</td>
+                      <td>${esc(o.mode)}</td>
+                      <td class="font-mono">${eur(o.total)}</td>
+                      <td><span class="badge ${statusBadge(o.status)}">${statusLabel(o.status)}</span></td>
+                      <td class="font-mono">${esc(o.time)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.tab === 'orders') {
+        const cartTotal = state.cart.reduce((s, c) => s + c.qty * c.price, 0);
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Commandes &amp; Cuisine</h1><p>Quantités limitées automatiquement selon les stocks disponibles. Déduction unique à la clôture.</p></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:20px;">
+            <div class="card">
+              <h3 style="font-size:1.1rem;margin-bottom:12px;">Catalogue produits (stock en direct)</h3>
+              <div class="grid-eq">
+                ${state.menu.map((m) => {
+                  const av = getMaxOrderable(m);
+                  const inCart = state.cart.find((c) => c.menuId === m.id)?.qty || 0;
+                  const rem = Math.max(0, av.max - inCart);
+                  return `
+                    <div style="border:1px solid var(--border);border-radius:11px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                      <div>
+                        <div style="display:flex;justify-content:space-between;gap:8px;">
+                          <strong style="font-size:0.9rem;">${esc(m.name)}</strong>
+                          <span class="font-mono" style="color:var(--emerald);font-weight:600;">${eur(m.price)}</span>
+                        </div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">${esc(m.cat)} · Limitant : ${esc(av.limiting)}</div>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="badge ${rem === 0 ? 'b-coral' : rem <= 3 ? 'b-gold' : 'b-emerald'}">${rem === 0 ? 'Indisponible' : `${rem} max`}</span>
+                        <button class="btn btn-sm btn-primary" ${rem === 0 ? 'disabled' : ''} onclick="addToCart(${m.id})">+ Ajouter</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <form class="card" onsubmit="createOrder(event)" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="font-size:1.1rem;">Nouvelle commande</h3>
+              <input id="newOrderCust" placeholder="Nom du client (ex: Marie)" />
+              <select id="newOrderMode">
+                <option>Sur place</option><option>À emporter</option><option>Livraison</option>
+              </select>
+              <div style="min-height:80px;">
+                ${state.cart.length ? state.cart.map((c) => `
+                  <div class="order-item-row">
+                    <span>${c.qty}× ${esc(c.name)}</span>
+                    <span class="font-mono">${eur(c.qty * c.price)}</span>
+                  </div>
+                `).join('') : '<p style="font-size:0.82rem;color:var(--muted);padding:12px 0;">Panier vide.</p>'}
+              </div>
+              <div style="display:flex;justify-content:space-between;font-weight:700;padding-top:8px;border-top:1px solid var(--border);">
+                <span>Total</span><span class="font-mono">${eur(cartTotal)}</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearCart()">Vider</button>
+                <button type="submit" class="btn btn-primary" style="flex:1;">Valider la commande</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="font-size:1.1rem;margin-bottom:10px;">Suivi des commandes</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>N°</th><th>Client</th><th>Détail</th><th>Total</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead>
+                <tbody>
+                  ${state.orders.map((o) => `
+                    <tr>
+                      <td class="font-mono"><strong>${esc(o.num)}</strong></td>
+                      <td>${esc(o.customer)}<div style="font-size:0.74rem;color:var(--muted);">${esc(o.mode)}</div></td>
+                      <td style="font-size:0.78rem;">${o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
+                      <td class="font-mono">${eur(o.total)}</td>
+                      <td>${o.stockRestored ? '<span class="badge b-gold">Restauré</span>' : o.stockDeducted ? '<span class="badge b-emerald">Déduit</span>' : '<span class="badge b-neutral">En attente</span>'}</td>
+                      <td><span class="badge ${statusBadge(o.status)}">${statusLabel(o.status)}</span></td>
+                      <td>
+                        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                          ${o.status === 'new' ? `<button class="btn btn-sm btn-outline" onclick="updateOrderStatus(${o.id}, 'preparing')">Préparer</button>` : ''}
+                          ${o.status === 'preparing' ? `<button class="btn btn-sm btn-outline" onclick="updateOrderStatus(${o.id}, 'ready')">Prête</button>` : ''}
+                          ${['new', 'preparing', 'ready'].includes(o.status) ? `<button class="btn btn-sm btn-primary" onclick="updateOrderStatus(${o.id}, 'completed')">Terminer</button>` : ''}
+                          ${o.status !== 'canceled' ? `<button class="btn btn-sm btn-coral" onclick="updateOrderStatus(${o.id}, 'canceled')">Annuler</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.tab === 'inventory') {
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Menu &amp; Stocks intelligents</h1><p>Chaque plat calcule sa disponibilité à partir de son ingrédient limitant.</p></div>
+          </div>
+          <div class="grid-eq">
+            <div class="card">
+              <h3 style="font-size:1.1rem;margin-bottom:10px;">Ingrédients disponibles</h3>
+              <table>
+                <thead><tr><th>Ingrédient</th><th>Stock</th><th>État</th><th>Réappro.</th></tr></thead>
+                <tbody>
+                  ${state.ingredients.map((i) => `
+                    <tr>
+                      <td><strong>${esc(i.name)}</strong><div style="font-size:0.73rem;color:var(--muted);">Seuil : ${i.threshold} ${esc(i.unit)}s</div></td>
+                      <td class="font-mono">${i.qty} ${esc(i.unit)}</td>
+                      <td><span class="badge ${i.qty === 0 ? 'b-coral' : i.qty <= i.threshold ? 'b-gold' : 'b-emerald'}">${i.qty === 0 ? 'Épuisé' : i.qty <= i.threshold ? 'Bas' : 'OK'}</span></td>
+                      <td><button class="btn btn-sm btn-outline" onclick="restockIngredient('${i.id}', 5)">+5</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3 style="font-size:1.1rem;margin-bottom:10px;">Historique des mouvements</h3>
+              ${state.stockLogs.map((l) => `
+                <div class="order-item-row">
+                  <div><strong>${esc(l.type)}</strong><div style="font-size:0.76rem;color:var(--muted);">${esc(l.note)}</div></div>
+                  <span class="font-mono" style="font-size:0.74rem;color:var(--muted);">${esc(l.time)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      else if (state.tab === 'tables') {
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Tables &amp; Réservations</h1><p>Cliquez sur une table pour changer son statut en direct.</p></div>
+          </div>
+          <div class="grid-3" style="margin-bottom:20px;">
+            ${state.tables.map((t) => `
+              <div class="table-card" style="cursor:pointer;" onclick="cycleTableStatus(${t.id})">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong class="font-display" style="font-size:1.25rem;">Table ${esc(t.label)}</strong>
+                  <span class="badge ${tableBadge(t.status)}">${tableLabel(t.status)}</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--muted);">${esc(t.zone)} · ${t.cap} couverts</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h3 style="font-size:1.1rem;margin-bottom:10px;">Réservations enregistrées</h3>
+              <table>
+                <thead><tr><th>Client</th><th>Couverts</th><th>Date</th><th>Téléphone</th><th>Statut</th></tr></thead>
+                <tbody>
+                  ${state.reservations.map((r) => `
+                    <tr>
+                      <td><strong>${esc(r.name)}</strong></td>
+                      <td class="font-mono">${r.party}</td>
+                      <td>${esc(r.date)}</td>
+                      <td class="font-mono">${esc(r.phone || '—')}</td>
+                      <td><span class="badge b-emerald">${esc(r.status)}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <form class="card" onsubmit="addReservation(event)" style="display:flex;flex-direction:column;gap:10px;">
+              <h3 style="font-size:1.1rem;">Nouvelle réservation</h3>
+              <input required id="resName" placeholder="Nom du client" />
+              <input required type="number" min="1" max="30" value="4" id="resParty" placeholder="Personnes" />
+              <input required id="resDate" value="Demain · 19:30" placeholder="Date et heure" />
+              <input id="resPhone" placeholder="Téléphone (optionnel)" />
+              <button class="btn btn-primary" type="submit">Enregistrer &amp; confirmer auto</button>
+            </form>
+          </div>
+        `;
+      }
+
+      else if (state.tab === 'messages') {
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Messagerie &amp; Réponses automatiques</h1><p>Simulation en direct de la classification et des réponses instantanées.</p></div>
+            <button class="btn ${state.autoReplyEnabled ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="toggleAutoReply()">
+              Auto-réponse : ${state.autoReplyEnabled ? 'ACTIVE' : 'PAUSE'}
+            </button>
+          </div>
+          <div class="grid-2">
+            <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+              <h3 style="font-size:1.1rem;">Conversations récentes</h3>
+              ${state.messages.map((m) => `
+                <div style="border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong>${esc(m.customer)}</strong>
+                    <div style="display:flex;gap:6px;">
+                      <span class="badge b-neutral">${esc(m.category)}</span>
+                      <span class="badge ${m.reply ? 'b-emerald' : 'b-gold'}">${esc(m.source)}</span>
+                    </div>
+                  </div>
+                  <div class="msg-bubble msg-in">${esc(m.text)}</div>
+                  ${m.reply ? `<div class="msg-bubble msg-out"><strong>Réponse automatique (${esc(m.time)}) :</strong><br/>${esc(m.reply)}</div>` : '<span style="font-size:0.78rem;color:var(--muted);">En attente de réponse manuelle.</span>'}
+                </div>
+              `).join('')}
+            </div>
+            <form class="card" onsubmit="sendSimMessage(event)" style="display:flex;flex-direction:column;gap:10px;align-self:start;">
+              <h3 style="font-size:1.1rem;">Simuler un message client</h3>
+              <p style="font-size:0.8rem;color:var(--muted);">Essayez des mots-clés comme <em>réservation</em>, <em>horaires</em>, <em>allergène</em>, <em>commande</em> ou <em>réclamation</em>.</p>
+              <input required id="simCust" placeholder="Nom du client" value="Émilie" />
+              <textarea required id="simText" rows="4" placeholder="Ex: Bonjour, quels sont vos horaires ce dimanche ?"></textarea>
+              <button class="btn btn-primary" type="submit">Envoyer &amp; tester l’automatisation</button>
+            </form>
+          </div>
+        `;
+      }
+
+      else if (state.tab === 'finances') {
+        const expTotal = state.expenses.reduce((s, e) => s + e.amount, 0);
+        const totalRev = state.dailyRevenue.reduce((s, d) => s + d.rev, 0) + revenueToday;
+        el.innerHTML = `
+          <div class="page-head">
+            <div><h1>Finances &amp; Abonnement</h1><p>Synthèse hebdomadaire et gestion simulée de la formule RESTORA.</p></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-tile emerald"><small>CA semaine estimé</small><strong>${eur(totalRev)}</strong></div>
+            <div class="stat-tile"><small>Dépenses</small><strong>${eur(expTotal)}</strong></div>
+            <div class="stat-tile"><small>Résultat net estimé</small><strong>${eur(totalRev - expTotal)}</strong></div>
+            <div class="stat-tile"><small>Formule active</small><strong style="font-size:1.25rem;">${state.plan.toUpperCase()}</strong><span>${state.plan === 'business' ? '79' : state.plan === 'premium' ? '39' : '19'} € / mois</span></div>
+          </div>
+          <div class="pricing-grid">
+            ${[
+              { id: 'starter', name: 'STARTER', price: '19 €', desc: 'Commandes, menus et stocks intelligents.' },
+              { id: 'premium', name: 'PREMIUM', price: '39 €', desc: 'Tables, réservations, menu QR et messagerie auto.' },
+              { id: 'business', name: 'BUSINESS', price: '79 €', desc: 'RESTORA AI, multi-établissements et support prioritaire.' }
+            ].map((p) => `
+              <div class="plan ${state.plan === p.id ? 'featured' : ''}">
+                <div class="font-mono" style="color:var(--gold-text);font-weight:700;font-size:0.85rem;">${p.name}</div>
+                <div class="plan-price">${p.price} <span>/ mois</span></div>
+                <p style="font-size:0.86rem;color:var(--muted);flex:1;margin-bottom:18px;">${p.desc}</p>
+                <button class="btn ${state.plan === p.id ? 'btn-dark' : 'btn-primary'}" onclick="setPlan('${p.id}')">
+                  ${state.plan === p.id ? 'Formule actuelle' : 'Sélectionner'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // Premier rendu
+    render();
+  </script>
+</body>
+</html>
