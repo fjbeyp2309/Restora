@@ -1,0 +1,139 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { buildAutoReply, detectMessageCategory } from '@/lib/messaging';
+import { useToast } from './ToastProvider';
+import type { CustomerMessage, Restaurant } from '@/types/database';
+
+export function MessagesClient({
+  restaurant,
+  messages,
+}: {
+  restaurant: Restaurant;
+  messages: CustomerMessage[];
+}) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [customer, setCustomer] = useState('');
+  const [body, setBody] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  async function toggleAuto() {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('restaurants')
+      .update({ auto_reply_enabled: !restaurant.auto_reply_enabled })
+      .eq('id', restaurant.id);
+    if (error) return showToast(error.message, 'error');
+    showToast(
+      !restaurant.auto_reply_enabled
+        ? 'Réponses automatiques activées.'
+        : 'Réponses automatiques en pause.'
+    );
+    router.refresh();
+  }
+
+  async function recordMessage(e: React.FormEvent) {
+    e.preventDefault();
+    const category = detectMessageCategory(body);
+    const autoReply = restaurant.auto_reply_enabled
+      ? buildAutoReply({
+          customerName: customer.trim(),
+          category,
+          restaurantName: restaurant.name,
+          openingHours: restaurant.opening_hours,
+          address: restaurant.address,
+          phone: restaurant.phone,
+        })
+      : null;
+
+    const supabase = createClient();
+    const { error } = await supabase.from('messages').insert({
+      restaurant_id: restaurant.id,
+      customer_name: customer.trim(),
+      category,
+      body: body.trim(),
+      reply: autoReply,
+      source: autoReply ? 'Auto' : 'En attente',
+    });
+    if (error) return showToast(error.message, 'error');
+    setCustomer('');
+    setBody('');
+    showToast(autoReply ? `Réponse auto enregistrée (${category}).` : 'Message enregistré.');
+    router.refresh();
+  }
+
+  async function sendManualReply(msgId: string) {
+    const reply = (drafts[msgId] || '').trim();
+    if (!reply) return;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('messages')
+      .update({ reply, source: 'Équipe' })
+      .eq('id', msgId);
+    if (error) return showToast(error.message, 'error');
+    setDrafts((prev) => ({ ...prev, [msgId]: '' }));
+    showToast('Réponse enregistrée.');
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex justify-end">
+        <button
+          onClick={toggleAuto}
+          className={restaurant.auto_reply_enabled ? 'btn-primary !py-2 !text-xs' : 'btn-outline !py-2 !text-xs'}
+        >
+          Auto-réponse : {restaurant.auto_reply_enabled ? 'ACTIVE' : 'PAUSE'}
+        </button>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+        <div className="surface-card space-y-4 p-5">
+          <h2 className="text-lg font-semibold">Conversations</h2>
+          {messages.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Aucun message enregistré.</p>
+          ) : (
+            messages.map((m) => (
+              <div key={m.id} className="space-y-2 rounded-xl border border-[var(--border)] p-4">
+                <div className="flex items-center justify-between">
+                  <strong>{m.customer_name}</strong>
+                  <span className="text-xs font-semibold text-[var(--emerald)]">
+                    {m.category} · {m.source}
+                  </span>
+                </div>
+                <p className="rounded-lg bg-[var(--surface-alt)] p-3 text-sm">{m.body}</p>
+                {m.reply ? (
+                  <p className="rounded-lg border border-[#20A486]/30 bg-[#20A486]/10 p-3 text-sm">
+                    {m.reply}
+                  </p>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      className="input-field"
+                      placeholder="Rédiger une réponse…"
+                      value={drafts[m.id] || ''}
+                      onChange={(e) => setDrafts((p) => ({ ...p, [m.id]: e.target.value }))}
+                    />
+                    <button onClick={() => sendManualReply(m.id)} className="btn-primary !px-3 !text-xs">
+                      Envoyer
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        <form onSubmit={recordMessage} className="surface-card h-fit space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Enregistrer un message client</h2>
+          <input required className="input-field" placeholder="Nom du client" value={customer} onChange={(e) => setCustomer(e.target.value)} />
+          <textarea required rows={4} className="input-field" placeholder="Message reçu…" value={body} onChange={(e) => setBody(e.target.value)} />
+          <button type="submit" className="btn-primary w-full !py-2">Enregistrer & traiter</button>
+        </form>
+      </div>
+    </div>
+  );
+}

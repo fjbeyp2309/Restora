@@ -1,0 +1,268 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { formatEur, ORDER_STATUS_LABEL } from '@/lib/format';
+import { useToast } from './ToastProvider';
+import type { Ingredient, MenuItemWithRecipe, OrderMode, OrderStatus, OrderWithItems } from '@/types/database';
+
+function getMaxOrderable(item: MenuItemWithRecipe, ingredients: Ingredient[]) {
+  if (!item.menu_item_ingredients.length) return { max: 99, limiting: null as string | null };
+  let min = Infinity;
+  let limiting: string | null = null;
+  for (const r of item.menu_item_ingredients) {
+    const ing = ingredients.find((i) => i.id === r.ingredient_id);
+    if (!ing) return { max: 0, limiting: 'Ingrédient manquant' };
+    const possible = Math.floor(Number(ing.qty) / Number(r.qty_required));
+    if (possible < min) {
+      min = possible;
+      limiting = ing.name;
+    }
+  }
+  return { max: Math.max(0, min), limiting };
+}
+
+export function OrdersClient({
+  restaurantId,
+  menu,
+  ingredients,
+  orders,
+}: {
+  restaurantId: string;
+  menu: MenuItemWithRecipe[];
+  ingredients: Ingredient[];
+  orders: OrderWithItems[];
+}) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [customerName, setCustomerName] = useState('');
+  const [mode, setMode] = useState<OrderMode>('Sur place');
+  const [cart, setCart] = useState<{ menu_item_id: string; name: string; price: number; qty: number }[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  function addToCart(item: MenuItemWithRecipe) {
+    const { max, limiting } = getMaxOrderable(item, ingredients);
+    const current = cart.find((c) => c.menu_item_id === item.id)?.qty ?? 0;
+    if (current + 1 > max) {
+      showToast(
+        `Stock insuffisant. Il reste seulement ${max} unité(s) disponible(s)${limiting ? ` (${limiting})` : ''}.`,
+        'error'
+      );
+      return;
+    }
+    setCart((prev) =>
+      current > 0
+        ? prev.map((c) => (c.menu_item_id === item.id ? { ...c, qty: c.qty + 1 } : c))
+        : [...prev, { menu_item_id: item.id, name: item.name, price: Number(item.price), qty: 1 }]
+    );
+  }
+
+  async function submitOrder(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cart.length) {
+      showToast('Ajoutez au moins un produit au panier.', 'error');
+      return;
+    }
+    setBusy(true);
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        restaurantId,
+        customerName: customerName.trim() || 'Client comptoir',
+        mode,
+        items: cart.map((c) => ({ menu_item_id: c.menu_item_id, qty: c.qty })),
+      }),
+    });
+    const body = await res.json();
+    setBusy(false);
+
+    if (!res.ok) {
+      showToast(body.error || 'Erreur création commande.', 'error');
+      return;
+    }
+    setCart([]);
+    setCustomerName('');
+    showToast(`Commande ${body.order.order_number} créée.`);
+    router.refresh();
+  }
+
+  async function changeStatus(orderId: string, status: OrderStatus) {
+    const res = await fetch(`/api/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      showToast(body.error || 'Impossible de modifier le statut.', 'error');
+      return;
+    }
+    showToast(`Statut mis à jour : ${ORDER_STATUS_LABEL[status]}.`);
+    router.refresh();
+  }
+
+  const cartTotal = cart.reduce((sum, l) => sum + l.qty * l.price, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+        <div className="surface-card p-5">
+          <h2 className="mb-4 text-lg font-semibold">Catalogue produits (stock en direct)</h2>
+          {menu.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">
+              Aucun plat configuré. Ajoutez vos produits dans « Menu & Stocks ».
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {menu.map((item) => {
+                const avail = getMaxOrderable(item, ingredients);
+                const inCart = cart.find((c) => c.menu_item_id === item.id)?.qty ?? 0;
+                const rem = Math.max(0, avail.max - inCart);
+                return (
+                  <div key={item.id} className="rounded-xl border border-[var(--border)] p-4">
+                    <div className="flex justify-between gap-2">
+                      <strong className="text-sm">{item.name}</strong>
+                      <span className="font-mono text-sm font-semibold text-[var(--emerald)]">
+                        {formatEur(item.price)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[var(--muted)]">
+                      {item.category}
+                      {avail.limiting ? ` · Limitant : ${avail.limiting}` : ''}
+                    </p>
+                    <div className="mt-3 flex items-center justify-between">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                          rem === 0
+                            ? 'bg-[#E58B73]/20 text-[var(--coral-text)]'
+                            : 'bg-[#20A486]/15 text-[var(--forest)]'
+                        }`}
+                      >
+                        {rem === 0 ? 'Indisponible' : `${rem} max`}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={rem === 0}
+                        onClick={() => addToCart(item)}
+                        className="btn-primary !px-3 !py-1.5 !text-xs"
+                      >
+                        + Ajouter
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <form onSubmit={submitOrder} className="surface-card flex flex-col gap-3 p-5">
+          <h2 className="text-lg font-semibold">Nouvelle commande</h2>
+          <input
+            className="input-field"
+            placeholder="Nom du client"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+          />
+          <select
+            className="input-field"
+            value={mode}
+            onChange={(e) => setMode(e.target.value as OrderMode)}
+          >
+            <option value="Sur place">Sur place</option>
+            <option value="À emporter">À emporter</option>
+            <option value="Livraison">Livraison</option>
+          </select>
+          <div className="min-h-20 divide-y divide-dashed divide-[var(--border)]">
+            {cart.length === 0 ? (
+              <p className="py-4 text-xs text-[var(--muted)]">Panier vide.</p>
+            ) : (
+              cart.map((l) => (
+                <div key={l.menu_item_id} className="flex justify-between py-2 text-sm">
+                  <span>{l.qty}× {l.name}</span>
+                  <span className="font-mono">{formatEur(l.qty * l.price)}</span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="flex justify-between border-t border-[var(--border)] pt-3 font-bold">
+            <span>Total</span>
+            <span className="font-mono">{formatEur(cartTotal)}</span>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setCart([])} className="btn-outline !py-2 !text-xs">
+              Vider
+            </button>
+            <button type="submit" disabled={busy || !cart.length} className="btn-primary flex-1 !py-2">
+              {busy ? 'Enregistrement…' : 'Valider la commande'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="surface-card overflow-x-auto p-5">
+        <h2 className="mb-3 text-lg font-semibold">Suivi des commandes</h2>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted)]">
+              <th className="py-2 pr-3">N°</th>
+              <th className="py-2 pr-3">Client</th>
+              <th className="py-2 pr-3">Détail</th>
+              <th className="py-2 pr-3">Total</th>
+              <th className="py-2 pr-3">Stock</th>
+              <th className="py-2 pr-3">Statut</th>
+              <th className="py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.map((o) => (
+              <tr key={o.id} className="border-b border-[var(--border)]">
+                <td className="py-3 pr-3 font-mono font-semibold">{o.order_number}</td>
+                <td className="py-3 pr-3">
+                  <div>{o.customer_name}</div>
+                  <div className="text-xs text-[var(--muted)]">{o.mode}</div>
+                </td>
+                <td className="py-3 pr-3 text-xs">
+                  {o.order_items.map((i) => `${i.qty}× ${i.item_name}`).join(', ')}
+                </td>
+                <td className="py-3 pr-3 font-mono">{formatEur(o.total)}</td>
+                <td className="py-3 pr-3 text-xs">
+                  {o.stock_restored ? 'Restauré' : o.stock_deducted ? 'Déduit' : 'En attente'}
+                </td>
+                <td className="py-3 pr-3 text-xs font-semibold">{ORDER_STATUS_LABEL[o.status]}</td>
+                <td className="py-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {o.status === 'new' && (
+                      <button onClick={() => changeStatus(o.id, 'preparing')} className="btn-outline !px-2.5 !py-1 !text-xs">
+                        Préparer
+                      </button>
+                    )}
+                    {o.status === 'preparing' && (
+                      <button onClick={() => changeStatus(o.id, 'ready')} className="btn-outline !px-2.5 !py-1 !text-xs">
+                        Prête
+                      </button>
+                    )}
+                    {['new', 'preparing', 'ready'].includes(o.status) && (
+                      <button onClick={() => changeStatus(o.id, 'completed')} className="btn-primary !px-2.5 !py-1 !text-xs">
+                        Terminer
+                      </button>
+                    )}
+                    {o.status !== 'canceled' && (
+                      <button
+                        onClick={() => changeStatus(o.id, 'canceled')}
+                        className="rounded-lg bg-[#E58B73]/20 px-2.5 py-1 text-xs font-semibold text-[var(--coral-text)]"
+                      >
+                        Annuler
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

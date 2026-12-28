@@ -1,0 +1,81 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getAppBaseUrl, getStripeClient, getStripePriceId } from '@/lib/stripe';
+
+const bodySchema = z.object({
+  plan: z.enum(['starter', 'premium', 'business']),
+});
+
+export async function POST(req: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: 'Authentification requise.' }, { status: 401 });
+  }
+
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Formule invalide.' }, { status: 400 });
+  }
+
+  const { data: restaurant } = await supabase
+    .from('restaurants')
+    .select('id, name, stripe_customer_id')
+    .eq('owner_id', user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .single();
+
+  if (!restaurant) {
+    return NextResponse.json({ error: 'Aucun établissement associé.' }, { status: 404 });
+  }
+
+  try {
+    const stripe = getStripeClient();
+    const priceId = getStripePriceId(parsed.data.plan);
+    const appUrl = getAppBaseUrl();
+    let customerId = restaurant.stripe_customer_id;
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: user.email,
+        name: restaurant.name,
+        metadata: { restaurant_id: restaurant.id, user_id: user.id },
+      });
+      customerId = customer.id;
+
+      const admin = createAdminClient();
+      await admin
+        .from('restaurants')
+        .update({ stripe_customer_id: customerId })
+        .eq('id', restaurant.id);
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
+      client_reference_id: restaurant.id,
+      metadata: {
+        restaurant_id: restaurant.id,
+        plan: parsed.data.plan,
+      },
+      subscription_data: {
+        metadata: {
+          restaurant_id: restaurant.id,
+          plan: parsed.data.plan,
+        },
+      },
+      success_url: `${appUrl}/finances?checkout=success`,
+      cancel_url: `${appUrl}/finances?checkout=canceled`,
+    });
+
+    return NextResponse.json({ url: session.url });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Erreur Stripe.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

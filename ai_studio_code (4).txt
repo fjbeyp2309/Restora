@@ -1,0 +1,19 @@
+# Application
+NEXT_PUBLIC_APP_URL=https://votre-domaine.vercel.app
+
+# Supabase (public)
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+
+# Supabase (serveur uniquement — ne JAMAIS préfixer avec NEXT_PUBLIC_)
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Stripe (publishable public)
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+
+# Stripe (serveur uniquement — ne JAMAIS exposer dans le client)
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_STARTER=
+STRIPE_PRICE_PREMIUM=
+STRIPE_PRICE_BUSINESS=

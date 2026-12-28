@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/server';
+import { formatEur, ORDER_STATUS_LABEL } from '@/lib/format';
+import type { OrderStatus } from '@/types/database';
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: restaurant } = await supabase
+    .from('restaurants')
+    .select('id, name, auto_reply_enabled')
+    .eq('owner_id', user!.id)
+    .limit(1)
+    .single();
+
+  if (!restaurant) return null;
+
+  const [{ data: orders }, { data: ingredients }, { count: messagesCount }] = await Promise.all([
+    supabase
+      .from('orders')
+      .select('id, order_number, customer_name, mode, status, total, created_at')
+      .eq('restaurant_id', restaurant.id)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase.from('ingredients').select('id, name, qty, threshold, unit').eq('restaurant_id', restaurant.id),
+    supabase.from('messages').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurant.id),
+  ]);
+
+  const validOrders = (orders ?? []).filter((o) => o.status !== 'canceled');
+  const activeOrders = (orders ?? []).filter((o) => ['new', 'preparing', 'ready'].includes(o.status));
+  const totalRevenue = validOrders.reduce((s, o) => s + Number(o.total), 0);
+  const lowStock = (ingredients ?? []).filter((i) => Number(i.qty) <= Number(i.threshold));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+        <div>
+          <h1 className="text-3xl text-[var(--forest)]">Tableau de bord</h1>
+          <p className="text-sm text-[var(--muted)]">{restaurant.name}</p>
+        </div>
+        <Link href="/orders" className="btn-primary !py-2 !text-xs">+ Nouvelle commande</Link>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Chiffre d'affaires</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--emerald)]">{formatEur(totalRevenue)}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Commandes en cours</p>
+          <p className="mt-1 font-mono text-2xl font-bold">{activeOrders.length}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Alertes stock bas</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--coral-text)]">{lowStock.length}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Messages traités</p>
+          <p className="mt-1 font-mono text-2xl font-bold">{messagesCount ?? 0}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.3fr_0.7fr]">
+        <div className="surface-card overflow-x-auto p-5">
+          <h2 className="mb-3 text-lg font-semibold">Dernières commandes</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted)]">
+                <th className="py-2">N°</th><th className="py-2">Client</th><th className="py-2">Total</th><th className="py-2">Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(orders ?? []).slice(0, 6).map((o) => (
+                <tr key={o.id} className="border-b border-[var(--border)]">
+                  <td className="py-2.5 font-mono font-semibold">{o.order_number}</td>
+                  <td className="py-2.5">{o.customer_name}</td>
+                  <td className="py-2.5 font-mono">{formatEur(Number(o.total))}</td>
+                  <td className="py-2.5 text-xs font-semibold">{ORDER_STATUS_LABEL[o.status as OrderStatus]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="surface-card p-5">
+          <h2 className="mb-3 text-lg font-semibold">Alertes stock</h2>
+          {lowStock.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">Tous les stocks sont au-dessus du seuil.</p>
+          ) : (
+            <div className="divide-y divide-dashed divide-[var(--border)] text-sm">
+              {lowStock.map((i) => (
+                <div key={i.id} className="flex justify-between py-2">
+                  <span>{i.name}</span>
+                  <span className="font-mono text-[var(--coral-text)]">{i.qty} {i.unit}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

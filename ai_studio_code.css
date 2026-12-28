@@ -1,0 +1,132 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #F7F5EF;
+  --surface: #FFFFFF;
+  --surface-alt: #EFECE3;
+  --sidebar: #123B32;
+  --text: #202A28;
+  --muted: rgba(32, 42, 40, 0.65);
+  --border: rgba(32, 42, 40, 0.12);
+  --forest: #123B32;
+  --emerald: #20A486;
+  --emerald-hover: #198B71;
+  --turquoise: #72CDB8;
+  --gold: #D6B779;
+  --gold-text: #8C6D2F;
+  --coral: #E58B73;
+  --coral-text: #B24328;
+}
+
+html.dark {
+  --bg: #0D1614;
+  --surface: #14231F;
+  --surface-alt: #1A2E29;
+  --sidebar: #0B1B17;
+  --text: #EDF2EF;
+  --muted: rgba(237, 242, 239, 0.68);
+  --border: rgba(255, 255, 255, 0.12);
+  --forest: #72CDB8;
+  --gold-text: #D6B779;
+  --coral-text: #F4A592;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-family: var(--font-jetbrains-mono), monospace;
+}
+
+.surface-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.input-field {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--emerald);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: var(--emerald);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: background 0.18s;
+  cursor: pointer;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--emerald-hover);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: #123B32;
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.btn-dark:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}

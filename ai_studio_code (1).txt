@@ -1,0 +1,54 @@
+restora-saas/
+├── .env.example
+├── next.config.ts
+├── package.json
+├── tsconfig.json
+├── postcss.config.mjs
+├── supabase/
+│   └── schema.sql
+└── src/
+    ├── middleware.ts
+    ├── types/
+    │   └── database.ts
+    ├── lib/
+    │   ├── supabase/
+    │   │   ├── client.ts
+    │   │   ├── server.ts
+    │   │   ├── admin.ts
+    │   │   └── middleware.ts
+    │   ├── stripe.ts
+    │   ├── plans.ts
+    │   ├── format.ts
+    │   └── messaging.ts
+    ├── components/
+    │   ├── ToastProvider.tsx
+    │   ├── ThemeToggle.tsx
+    │   ├── Sidebar.tsx
+    │   ├── OrdersClient.tsx
+    │   ├── InventoryClient.tsx
+    │   ├── TablesClient.tsx
+    │   ├── MessagesClient.tsx
+    │   └── FinancesClient.tsx
+    └── app/
+        ├── globals.css
+        ├── layout.tsx
+        ├── page.tsx
+        ├── login/page.tsx
+        ├── onboarding/page.tsx
+        ├── auth/callback/route.ts
+        ├── (dashboard)/
+        │   ├── layout.tsx
+        │   ├── dashboard/page.tsx
+        │   ├── orders/page.tsx
+        │   ├── inventory/page.tsx
+        │   ├── tables/page.tsx
+        │   ├── messages/page.tsx
+        │   └── finances/page.tsx
+        └── api/
+            ├── orders/
+            │   ├── route.ts
+            │   └── [id]/status/route.ts
+            └── stripe/
+                ├── checkout/route.ts
+                ├── portal/route.ts
+                └── webhook/route.ts

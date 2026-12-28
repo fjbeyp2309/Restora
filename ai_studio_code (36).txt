@@ -1,0 +1,185 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import { PLANS } from '@/lib/plans';
+import { csvCell, formatEur } from '@/lib/format';
+import { useToast } from './ToastProvider';
+import type { Expense, OrderWithItems, PlanId, Restaurant } from '@/types/database';
+
+export function FinancesClient({
+  restaurant,
+  expenses,
+  orders,
+  totalRevenue,
+}: {
+  restaurant: Restaurant;
+  expenses: Expense[];
+  orders: OrderWithItems[];
+  totalRevenue: number;
+}) {
+  const router = useRouter();
+  const { showToast } = useToast();
+  const [label, setLabel] = useState('');
+  const [amount, setAmount] = useState('');
+  const [loadingPlan, setLoadingPlan] = useState<PlanId | null>(null);
+  const [portalLoading, setPortalLoading] = useState(false);
+
+  const expensesTotal = expenses.reduce((s, e) => s + Number(e.amount), 0);
+  const currentPlan = PLANS[restaurant.plan] ?? PLANS.starter;
+
+  async function addExpense(e: React.FormEvent) {
+    e.preventDefault();
+    const supabase = createClient();
+    const { error } = await supabase.from('expenses').insert({
+      restaurant_id: restaurant.id,
+      label: label.trim(),
+      amount: Number(amount),
+    });
+    if (error) return showToast(error.message, 'error');
+    setLabel('');
+    setAmount('');
+    showToast('Dépense enregistrée.');
+    router.refresh();
+  }
+
+  async function startCheckout(plan: PlanId) {
+    setLoadingPlan(plan);
+    const res = await fetch('/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
+    const body = await res.json();
+    setLoadingPlan(null);
+    if (!res.ok || !body.url) {
+      showToast(body.error || 'Paiement Stripe indisponible.', 'error');
+      return;
+    }
+    window.location.href = body.url;
+  }
+
+  async function openPortal() {
+    setPortalLoading(true);
+    const res = await fetch('/api/stripe/portal', { method: 'POST' });
+    const body = await res.json();
+    setPortalLoading(false);
+    if (!res.ok || !body.url) {
+      showToast(body.error || 'Portail client indisponible.', 'error');
+      return;
+    }
+    window.location.href = body.url;
+  }
+
+  function exportCsv() {
+    const header = ['Numero', 'Client', 'Mode', 'Statut', 'Total EUR', 'Date'];
+    const rows = orders.map((o) => [
+      o.order_number,
+      o.customer_name,
+      o.mode,
+      o.status,
+      Number(o.total).toFixed(2),
+      new Date(o.created_at).toLocaleString('fr-FR'),
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'restora-commandes.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">CA encaissé / valide</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[var(--emerald)]">{formatEur(totalRevenue)}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Dépenses</p>
+          <p className="mt-1 font-mono text-2xl font-bold">{formatEur(expensesTotal)}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Résultat net estimé</p>
+          <p className="mt-1 font-mono text-2xl font-bold">{formatEur(totalRevenue - expensesTotal)}</p>
+        </div>
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold text-[var(--muted)]">Formule active</p>
+          <p className="mt-1 font-mono text-xl font-bold">{currentPlan.name}</p>
+          <p className="text-xs text-[var(--muted)]">
+            {currentPlan.priceLabel} / mois · {restaurant.subscription_status}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button onClick={exportCsv} className="btn-outline !py-2 !text-xs">Exporter commandes CSV</button>
+        {restaurant.stripe_customer_id && (
+          <button onClick={openPortal} disabled={portalLoading} className="btn-dark !py-2 !text-xs">
+            {portalLoading ? 'Ouverture…' : 'Gérer mon abonnement & factures (Stripe)'}
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="surface-card p-5">
+          <h2 className="mb-3 text-lg font-semibold">Dépenses enregistrées</h2>
+          <div className="divide-y divide-dashed divide-[var(--border)] text-sm">
+            {expenses.length === 0 ? (
+              <p className="py-3 text-[var(--muted)]">Aucune dépense enregistrée.</p>
+            ) : (
+              expenses.map((e) => (
+                <div key={e.id} className="flex justify-between py-2.5">
+                  <span>{e.label}</span>
+                  <strong className="font-mono">{formatEur(e.amount)}</strong>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        <form onSubmit={addExpense} className="surface-card space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Ajouter une dépense</h2>
+          <input required className="input-field" placeholder="Libellé" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <input required type="number" step="0.01" min="0.01" className="input-field" placeholder="Montant (€)" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <button type="submit" className="btn-primary w-full !py-2">Enregistrer</button>
+        </form>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-3">
+        {Object.values(PLANS).map((p) => {
+          const isCurrent = restaurant.plan === p.id && restaurant.subscription_status === 'active';
+          return (
+            <div
+              key={p.id}
+              className={`surface-card flex flex-col p-6 ${isCurrent ? 'border-2 !border-[var(--emerald)] shadow-lg' : ''}`}
+            >
+              <p className="font-mono text-xs font-bold text-[var(--gold-text)]">{p.name}</p>
+              <p className="my-3 text-3xl font-bold text-[var(--forest)]">
+                {p.priceLabel} <span className="text-sm font-medium text-[var(--muted)]">/ mois</span>
+              </p>
+              <p className="mb-5 flex-1 text-sm text-[var(--muted)]">{p.description}</p>
+              <button
+                type="button"
+                disabled={isCurrent || loadingPlan === p.id}
+                onClick={() => startCheckout(p.id)}
+                className={isCurrent ? 'btn-dark w-full' : 'btn-primary w-full'}
+              >
+                {isCurrent
+                  ? 'Formule actuelle'
+                  : loadingPlan === p.id
+                    ? 'Redirection Stripe…'
+                    : 'Souscrire'}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

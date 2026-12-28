@@ -1,0 +1,116 @@
+import { NextResponse } from 'next/server';
+import type Stripe from 'stripe';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getPlanFromPriceId, getStripeClient } from '@/lib/stripe';
+import { isValidPlan } from '@/lib/plans';
+
+export const runtime = 'nodejs';
+
+function mapStripeStatus(status: string): string {
+  switch (status) {
+    case 'active':
+    case 'trialing':
+    case 'past_due':
+    case 'canceled':
+    case 'incomplete':
+      return status;
+    default:
+      return 'inactive';
+  }
+}
+
+export async function POST(req: Request) {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    return NextResponse.json({ error: 'STRIPE_WEBHOOK_SECRET manquant.' }, { status: 503 });
+  }
+
+  const signature = req.headers.get('stripe-signature');
+  if (!signature) {
+    return NextResponse.json({ error: 'Signature Stripe absente.' }, { status: 400 });
+  }
+
+  const rawBody = await req.text();
+  let event: Stripe.Event;
+
+  try {
+    const stripe = getStripeClient();
+    event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
+  } catch {
+    return NextResponse.json({ error: 'Signature Stripe invalide.' }, { status: 400 });
+  }
+
+  const admin = createAdminClient();
+
+  // Idempotence : ignore les événements déjà traités
+  const { error: idempErr } = await admin
+    .from('stripe_webhook_events')
+    .insert({ event_id: event.id, event_type: event.type });
+
+  if (idempErr) {
+    if (idempErr.code === '23505') {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    return NextResponse.json({ error: 'Erreur de journalisation webhook.' }, { status: 500 });
+  }
+
+  try {
+    const syncSubscription = async (sub: Stripe.Subscription) => {
+      const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+      const restaurantId = sub.metadata?.restaurant_id;
+      const firstItem = sub.items.data[0];
+      const priceId = firstItem?.price?.id;
+      const planFromPrice = getPlanFromPriceId(priceId);
+      const plan = planFromPrice ?? (isValidPlan(sub.metadata?.plan) ? sub.metadata.plan : 'starter');
+      const periodEndRaw =
+        (sub as unknown as { current_period_end?: number }).current_period_end ??
+        (firstItem as unknown as { current_period_end?: number })?.current_period_end;
+
+      const patch = {
+        plan,
+        subscription_status: mapStripeStatus(sub.status),
+        stripe_customer_id: customerId,
+        stripe_subscription_id: sub.id,
+        current_period_end: periodEndRaw ? new Date(periodEndRaw * 1000).toISOString() : null,
+      };
+
+      if (restaurantId) {
+        await admin.from('restaurants').update(patch).eq('id', restaurantId);
+      } else {
+        await admin.from('restaurants').update(patch).eq('stripe_customer_id', customerId);
+      }
+    };
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.mode === 'subscription' && session.subscription) {
+        const stripe = getStripeClient();
+        const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription.id;
+        const sub = await stripe.subscriptions.retrieve(subId);
+        await syncSubscription(sub);
+      }
+    } else if (
+      event.type === 'customer.subscription.created' ||
+      event.type === 'customer.subscription.updated' ||
+      event.type === 'customer.subscription.deleted'
+    ) {
+      await syncSubscription(event.data.object as Stripe.Subscription);
+    } else if (event.type === 'invoice.payment_failed') {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+      if (customerId) {
+        await admin
+          .from('restaurants')
+          .update({ subscription_status: 'past_due' })
+          .eq('stripe_customer_id', customerId);
+      }
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    // Libère la clé d'idempotence pour permettre à Stripe de réessayer
+    await admin.from('stripe_webhook_events').delete().eq('event_id', event.id);
+    const message = err instanceof Error ? err.message : 'Erreur traitement webhook.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

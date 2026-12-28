@@ -1,0 +1,60 @@
+import type { PlanId } from '@/types/database';
+
+export interface PlanDefinition {
+  id: PlanId;
+  name: string;
+  priceMonthly: number;
+  priceLabel: string;
+  tagline: string;
+  description: string;
+  features: string[];
+}
+
+export const PLANS: Record<PlanId, PlanDefinition> = {
+  starter: {
+    id: 'starter',
+    name: 'STARTER',
+    priceMonthly: 19,
+    priceLabel: '19 €',
+    tagline: 'Cafés, snacks et ouvertures',
+    description: 'Commandes, menus et stocks intelligents liés aux recettes.',
+    features: [
+      'Tableau de bord en temps réel',
+      'Commandes sur place & à emporter',
+      'Menus & fiches recettes',
+      'Limitation automatique des stocks',
+    ],
+  },
+  premium: {
+    id: 'premium',
+    name: 'PREMIUM',
+    priceMonthly: 39,
+    priceLabel: '39 €',
+    tagline: 'Restaurants indépendants',
+    description: 'Tables, réservations, messagerie automatique et gestion complète.',
+    features: [
+      'Toutes les fonctions Starter',
+      'Plan de tables & réservations',
+      'Messagerie automatique intelligente',
+      'Export CSV & suivi financier',
+    ],
+  },
+  business: {
+    id: 'business',
+    name: 'BUSINESS',
+    priceMonthly: 79,
+    priceLabel: '79 €',
+    tagline: 'Groupes & multi-établissements',
+    description: 'Isolation multi-établissements, pilotage avancé et support prioritaire.',
+    features: [
+      'Toutes les fonctions Premium',
+      'Multi-établissements isolés (RLS)',
+      'Historique illimité des mouvements',
+      'Support prioritaire',
+    ],
+  },
+};
+
+export function isValidPlan(value: unknown): value is PlanId {
+  return value === 'starter' || value === 'premium' || value === 'business';
+}

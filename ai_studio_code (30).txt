@@ -1,0 +1,48 @@
+'use client';
+
+import { createContext, useCallback, useContext, useState } from 'react';
+
+type ToastKind = 'success' | 'error';
+
+interface ToastContextValue {
+  showToast: (message: string, kind?: ToastKind, durationMs?: number) => void;
+}
+
+const ToastContext = createContext<ToastContextValue>({ showToast: () => {} });
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toast, setToast] = useState<{ message: string; kind: ToastKind } | null>(null);
+
+  const showToast = useCallback((message: string, kind: ToastKind = 'success', durationMs = 3000) => {
+    setToast({ message, kind });
+    window.setTimeout(() => setToast(null), durationMs);
+  }, []);
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed right-6 bottom-6 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-xl ${
+            toast.kind === 'error'
+              ? 'border-[#E58B73]/50 bg-[#2C1814] text-[#FCEAE6]'
+              : 'border-[#72CDB8]/45 bg-[#123B32] text-[#F7F5EF]'
+          }`}
+        >
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              toast.kind === 'error' ? 'bg-[#E58B73]' : 'bg-[#20A486]'
+            }`}
+          />
+          <span>{toast.message}</span>
+        </div>
+      )}
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  return useContext(ToastContext);
+}

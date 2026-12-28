@@ -1,0 +1,31 @@
+import { createClient } from '@/lib/supabase/server';
+import { MessagesClient } from '@/components/MessagesClient';
+import type { CustomerMessage, Restaurant } from '@/types/database';
+
+export default async function MessagesPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: restaurant } = await supabase
+    .from('restaurants')
+    .select('*')
+    .eq('owner_id', user!.id)
+    .limit(1)
+    .single<Restaurant>();
+  if (!restaurant) return null;
+
+  const { data: messages } = await supabase
+    .from('messages')
+    .select('*')
+    .eq('restaurant_id', restaurant.id)
+    .order('created_at', { ascending: false });
+
+  return (
+    <div className="space-y-5">
+      <div className="border-b border-[var(--border)] pb-4">
+        <h1 className="text-3xl text-[var(--forest)]">Messagerie Auto</h1>
+        <p className="text-sm text-[var(--muted)]">Classification automatique des demandes et réponses instantanées.</p>
+      </div>
+      <MessagesClient restaurant={restaurant} messages={(messages ?? []) as CustomerMessage[]} />
+    </div>
+  );
+}

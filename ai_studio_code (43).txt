@@ -1,0 +1,47 @@
+import { createClient } from '@/lib/supabase/server';
+import { FinancesClient } from '@/components/FinancesClient';
+import type { Expense, OrderWithItems, Restaurant } from '@/types/database';
+
+export default async function FinancesPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: restaurant } = await supabase
+    .from('restaurants')
+    .select('*')
+    .eq('owner_id', user!.id)
+    .limit(1)
+    .single<Restaurant>();
+  if (!restaurant) return null;
+
+  const [{ data: expenses }, { data: orders }] = await Promise.all([
+    supabase
+      .from('expenses')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .order('spent_at', { ascending: false }),
+    supabase
+      .from('orders')
+      .select('id, order_number, customer_name, mode, status, total, stock_deducted, stock_restored, created_at, order_items(id, item_name, unit_price, qty)')
+      .eq('restaurant_id', restaurant.id)
+      .order('created_at', { ascending: false }),
+  ]);
+
+  const totalRevenue = (orders ?? [])
+    .filter((o) => o.status !== 'canceled')
+    .reduce((s, o) => s + Number(o.total), 0);
+
+  return (
+    <div className="space-y-5">
+      <div className="border-b border-[var(--border)] pb-4">
+        <h1 className="text-3xl text-[var(--forest)]">Finances & Abonnement</h1>
+        <p className="text-sm text-[var(--muted)]">Recettes, dépenses, export CSV et gestion Stripe.</p>
+      </div>
+      <FinancesClient
+        restaurant={restaurant}
+        expenses={(expenses ?? []) as Expense[]}
+        orders={(orders ?? []) as OrderWithItems[]}
+        totalRevenue={totalRevenue}
+      />
+    </div>
+  );
+}

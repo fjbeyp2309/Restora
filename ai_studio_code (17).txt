@@ -1,0 +1,36 @@
+import Stripe from 'stripe';
+import type { PlanId } from '@/types/database';
+
+export function getStripeClient(): Stripe {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    throw new Error('STRIPE_SECRET_KEY manquante.');
+  }
+  return new Stripe(key);
+}
+
+export function getStripePriceId(plan: PlanId): string {
+  const map: Record<PlanId, string | undefined> = {
+    starter: process.env.STRIPE_PRICE_STARTER,
+    premium: process.env.STRIPE_PRICE_PREMIUM,
+    business: process.env.STRIPE_PRICE_BUSINESS,
+  };
+  const priceId = map[plan];
+  if (!priceId) {
+    throw new Error(`Price ID Stripe manquant pour la formule ${plan.toUpperCase()}.`);
+  }
+  return priceId;
+}
+
+export function getPlanFromPriceId(priceId: string | undefined): PlanId | null {
+  if (!priceId) return null;
+  if (priceId === process.env.STRIPE_PRICE_BUSINESS) return 'business';
+  if (priceId === process.env.STRIPE_PRICE_PREMIUM) return 'premium';
+  if (priceId === process.env.STRIPE_PRICE_STARTER) return 'starter';
+  return null;
+}
+
+export function getAppBaseUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return raw.replace(/\/+$/, '');
+}

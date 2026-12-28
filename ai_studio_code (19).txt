@@ -1,0 +1,50 @@
+export function detectMessageCategory(text: string): string {
+  const normalized = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (/(plainte|retard|froid|decu|probleme|erreur|rembours|complaint|klacht)/.test(normalized)) {
+    return 'Réclamation';
+  }
+  if (/(allerg|gluten|lactose|noix|arachide|vegan|vegetarien)/.test(normalized)) {
+    return 'Allergènes';
+  }
+  if (/(reserv|table|personne|couvert|book|tafel)/.test(normalized)) {
+    return 'Réservation';
+  }
+  if (/(horaire|ouvert|ferme|adresse|telephone|hours|open)/.test(normalized)) {
+    return 'Horaires / Accès';
+  }
+  if (/(command|livrais|emporter|order|delivery)/.test(normalized)) {
+    return 'Commande';
+  }
+  return 'Général';
+}
+
+export function buildAutoReply(params: {
+  customerName: string;
+  category: string;
+  restaurantName: string;
+  openingHours?: string | null;
+  address?: string | null;
+  phone?: string | null;
+}): string {
+  const { customerName, category, restaurantName, openingHours, address, phone } = params;
+  const info = [openingHours, address, phone].filter(Boolean).join(' · ');
+
+  switch (category) {
+    case 'Réservation':
+      return `Bonjour ${customerName}, merci pour votre demande de réservation chez ${restaurantName}. Notre équipe vérifie la disponibilité et vous confirme très vite.`;
+    case 'Allergènes':
+      return `Bonjour ${customerName}, merci pour votre question sur les allergènes. Merci de signaler toute allergie sévère directement à notre équipe lors de la commande.`;
+    case 'Horaires / Accès':
+      return `Bonjour ${customerName}, voici nos informations pratiques pour ${restaurantName}${info ? ` : ${info}` : '.'}`;
+    case 'Commande':
+      return `Bonjour ${customerName}, votre message concernant une commande est bien pris en compte par l'équipe de ${restaurantName}.`;
+    case 'Réclamation':
+      return `Bonjour ${customerName}, nous sommes désolés pour ce désagrément. Votre message est transmis en priorité au responsable de ${restaurantName}.`;
+    default:
+      return `Bonjour ${customerName}, merci d'avoir contacté ${restaurantName} ! Notre équipe vous répondra rapidement.`;
+  }
+}
