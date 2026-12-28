@@ -1,0 +1,19 @@
+import Link from 'next/link';
+import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
+
+export default function ResetPasswordPage() {
+  return (
+    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="surface-card w-full max-w-md p-8">
+        <Link href="/" className="font-display text-2xl font-bold text-[var(--forest)]">
+          RESTORA
+        </Link>
+        <h1 className="mt-4 text-2xl font-semibold text-[var(--forest)]">Nouveau mot de passe</h1>
+        <p className="mt-1 mb-6 text-sm text-[var(--muted)]">
+          Choisissez un mot de passe d’au moins 8 caractères pour votre compte.
+        </p>
+        <ResetPasswordForm />
+      </div>
+    </div>
+  );
+}
